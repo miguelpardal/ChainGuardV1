@@ -1,0 +1,103 @@
+All commands should be run from the /test-network/ directory (except helper scripts at the bottom)
+
+------------- Network Setup ------------------------
+
+start blockchain: 
+./network.sh down
+./network.sh up createChannel
+
+build ledgerManager: 
+. ultraDeployer.sh fulldeploy ledgerManager ../chainguard/ledgerManager/ ledgerManager 1
+
+restart network and build ledgerManager: 
+. ultraDeployer.sh restart
+
+Docker log outputs: 
+./monitordocker.sh
+
+build user: 
+. ultraDeployer.sh fulldeploy user ../chainguard/user user 1
+
+add points from file (points must be ordered from most recent to oldest - top to bottom of file)
+./add-points.sh test-data/sensefinityData.csv
+./add-points.sh -m metrics.txt test-data/sensefinityData.csv
+
+------------- Main functions ------------------------
+
+
+AddPointToLedger: 
+peer chaincode invoke -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com --tls --cafile "${PWD}/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp/tlscacerts/tlsca.example.com-cert.pem" -C mychannel -n ledgerManager --peerAddresses localhost:7051 --tlsRootCertFiles "${PWD}/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt" --peerAddresses localhost:9051 --tlsRootCertFiles "${PWD}/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt" -c '{"function":"AddPointToLedger","Args":["0", "Jun 28, 2024 @ 13:52:44.264", "pt", "[ -7.502301216125488, 40.13738250732422 ]"]}'
+
+AddPointsToLedger: 
+
+peer chaincode invoke \
+-o localhost:7050 \
+--ordererTLSHostnameOverride orderer.example.com \
+--tls \
+--cafile "${PWD}/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp/tlscacerts/tlsca.example.com-cert.pem" \
+-C mychannel \
+-n ledgerManager \
+--peerAddresses localhost:7051 \
+--tlsRootCertFiles "${PWD}/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt" \
+--peerAddresses localhost:9051 \
+--tlsRootCertFiles "${PWD}/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt" \
+-c '{"function":"AddPointsToLedger","Args":[
+    "[\"route1\", \"route2\", \"route3\"]",
+    "[\"Jun 28, 2024 @ 13:52:44.264\", \"Jun 28, 2024 @ 14:00:00.000\", \"Jun 28, 2024 @ 14:05:00.000\"]",
+    "[\"pt\", \"es\", \"fr\"]",
+    "[[ -7.502301216125488, 40.13738250732422 ], [ -3.703790, 40.416775 ], [ 2.352222, 48.856613 ]]"
+]}'
+
+
+get all ledger routes: 
+peer chaincode query -C mychannel -n ledgerManager -c '{"Args":["GetAllRoutes"]}'
+
+get certificate details: 
+peer chaincode query -C mychannel -n ledgerManager -c '{"function":"GetCertificateDetails","Args":["1"]}'
+
+
+------------- Secondary functions ------------------------
+
+
+Delete Everything in Ledger!! Muahaha
+peer chaincode invoke -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com --tls --cafile "${PWD}/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp/tlscacerts/tlsca.example.com-cert.pem" -C mychannel -n ledgerManager --peerAddresses localhost:7051 --tlsRootCertFiles "${PWD}/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt" --peerAddresses localhost:9051 --tlsRootCertFiles "${PWD}/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt" -c '{"function":"EraseAllLedger","Args":[]}'
+
+invoke DeleteAsset: 
+peer chaincode invoke -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com --tls --cafile "${PWD}/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp/tlscacerts/tlsca.example.com-cert.pem" -C mychannel -n ledgerManager --peerAddresses localhost:7051 --tlsRootCertFiles "${PWD}/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt" --peerAddresses localhost:9051 --tlsRootCertFiles "${PWD}/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt" -c '{"function":"DeleteAsset","Args":["2024-06-28 13:35:14.287 +0000 UTC"]}'
+
+invoke UpdateDeviceID: 
+peer chaincode invoke -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com --tls --cafile "${PWD}/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp/tlscacerts/tlsca.example.com-cert.pem" -C mychannel -n ledgerManager --peerAddresses localhost:7051 --tlsRootCertFiles "${PWD}/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt" --peerAddresses localhost:9051 --tlsRootCertFiles "${PWD}/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt" -c '{"function":"UpdateDeviceID","Args":["2024-06-28 13:35:14.287 +0000 UTC", "6969696969"]}'
+
+query ClaimExists: 
+peer chaincode query -C mychannel -n ledgerManager -c '{"function":"ClaimExists","Args":["2024-06-28 13:35:14.287 +0000 UTC"]}'
+
+
+-------------- TX Verification ------------------------
+
+
+invoke GetRawHistoryForKey: 
+peer chaincode invoke -o localhost:7050 --ordererTLSHostnameOverride orderer.example.com --tls --cafile "${PWD}/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp/tlscacerts/tlsca.example.com-cert.pem" -C mychannel -n ledgerManager --peerAddresses localhost:7051 --tlsRootCertFiles "${PWD}/organizations/peerOrganizations/org1.example.com/peers/peer0.org1.example.com/tls/ca.crt" --peerAddresses localhost:9051 --tlsRootCertFiles "${PWD}/organizations/peerOrganizations/org2.example.com/peers/peer0.org2.example.com/tls/ca.crt" -c '{"function":"GetRawHistoryForKey","Args":["2024-06-28 13:35:14.287 +0000 UTC"]}'
+
+get transaction information: (--hex flag prints stuff out in hex)
+peer chaincode query -C mychannel -n qscc -c '{"Args":["GetTransactionByID","mychannel","af7a63f74c63eac982de255ba7f546a4ab9baa44c1fe60553cdcb8baaa131c64"]}' --hex
+
+(RUN THE TWO SCRIPTS BELLOW IN THE ChainGuard DIRECTORY)
+
+run txParser: 
+peer chaincode query -C mychannel -n qscc -c '{"Args":["GetTransactionByID","mychannel","af7a63f74c63eac982de255ba7f546a4ab9baa44c1fe60553cdcb8baaa131c64"]}' --hex | go run auditing/txParser/txParser.go
+
+run signatureValidator: 
+peer chaincode query -C mychannel -n qscc -c '{"Args":["GetTransactionByID","mychannel","6d76eab6b634cbbcf50a0c087d352a4c4c958202e8f9b005c1b1661167ec2e5c"]}' --hex | go run auditing/signatureValidator/signatureValidator.go
+
+
+--------------------- Using helper scripts ---------------------------
+
+Making interactive maps from routeCSVs: 
+python3 map-maker.py routeCSVs/1route.csv -o testmap.html
+python3 mega-map-maker.py routeCSVs/1route.csv -o testmap.html
+
+averaging metrics from AddPointToLedger with -m flag: 
+python3 metrics-collection/average-runtime.py metrics-collection/metrics.txt
+
+making box plots: 
+python3 metrics-collection/box-plottinator300.py metrics-collection/metrics.txt metrics-collection/metricsWOcert.txt
